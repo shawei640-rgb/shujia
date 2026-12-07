@@ -138,6 +138,10 @@ button,input,select,textarea{font-family:inherit}
 .sheet-head h3{margin:0;font-size:15px;font-weight:600;flex:1}
 .sheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 22px}
 .btn{border:0;background:transparent;color:var(--accent);font-size:15px;padding:6px 4px}
+.file-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0;opacity:0;pointer-events:none}
+.pick-wrap{position:relative;display:block}
+.pick-wrap .btn-line{position:relative;z-index:1;pointer-events:none}
+.pick-wrap input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:2;font-size:0}
 .btn-line{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:9px;padding:9px 14px;font-size:14px;display:inline-block;text-align:center}
 .btn-main{border:0;background:var(--accent);color:#fff;border-radius:11px;padding:14px;font-size:15px;width:100%;font-weight:500}
 .btn-main:disabled{opacity:.45}
@@ -271,8 +275,12 @@ html[data-theme="night"] .warn{color:#e57368}
   <div class="sheet-body">
     <div class="field">
       <label>选择 txt 文件（自动识别 UTF-8 / GBK）</label>
-      <label class="btn-line" for="file-txt" style="display:block">从手机选择文件</label>
-      <input type="file" id="file-txt" accept=".txt,text/plain" hidden>
+      <label class="pick-wrap" for="file-txt">
+        <span class="btn-line">从手机选择文件</span>
+        <input type="file" id="file-txt" accept="text/plain,.txt,.TXT,text/*,*/*">
+      </label>
+      <div class="hint" id="imp-file-hint"></div>
+      <div class="hint">选不了文件？直接长按下面的大框粘贴正文，一样能导入。</div>
     </div>
     <div class="field">
       <label>或者直接粘贴正文</label>
@@ -340,12 +348,12 @@ html[data-theme="night"] .warn{color:#e57368}
     <div class="row"><span>壁纸</span>
       <label class="btn-line" for="file-wall">选择图片</label>
       <button class="btn-line" id="btn-wall-reset">恢复默认</button>
-      <input type="file" id="file-wall" accept="image/*" hidden>
+      <input type="file" id="file-wall" class="file-hidden" accept="image/*">
     </div>
     <div class="row"><span>备份</span>
       <button class="btn-line" id="btn-backup">导出</button>
       <label class="btn-line" for="file-backup">恢复</label>
-      <input type="file" id="file-backup" accept=".json,application/json" hidden>
+      <input type="file" id="file-backup" class="file-hidden" accept=".json,application/json">
     </div>
     <p class="hint">书和图片都存在这台设备的浏览器里。清理浏览器数据会一起清掉，建议定期「导出」。</p>
   </div>
@@ -366,7 +374,7 @@ html[data-theme="night"] .warn{color:#e57368}
         <div class="pv" id="ed-cover-pv"></div>
         <label class="btn-line" for="file-cover">选择图片</label>
         <button class="btn-line" id="btn-cover-clear">用默认</button>
-        <input type="file" id="file-cover" accept="image/*" hidden>
+        <input type="file" id="file-cover" class="file-hidden" accept="image/*">
       </div>
     </div>
     <div style="height:12px"></div>
@@ -1490,7 +1498,7 @@ function updateImpInfo(){
 }
 function resetImport(){
   $('#imp-text').value=''; $('#imp-title').value=''; $('#imp-author').value='';
-  $('#imp-info').textContent=''; $('#file-txt').value='';
+  $('#imp-info').textContent=''; $('#file-txt').value=''; var _h=$('#imp-file-hint'); if(_h) _h.textContent='';
 }
 
 /* ===== 设置应用 ===== */
@@ -1598,7 +1606,10 @@ function bindEvents(){
   $('#btn-detail-more').addEventListener('click',function(){ openBookMenu(detailId); });
 
   $('#file-txt').addEventListener('change',function(e){
-    var f=e.target.files&&e.target.files[0]; if(!f) return;
+    var f=e.target.files&&e.target.files[0];
+    var hint=$('#imp-file-hint');
+    if(!f){ if(hint){ hint.textContent='没选到文件（可能是浏览器把文件过滤掉了）。可以直接把正文粘贴到下面的框里，或者换 Chrome 再试。'; } return; }
+    if(hint) hint.textContent='已读取：'+f.name;
     readFileText(f).then(function(txt){
       $('#imp-text').value=txt;
       $('#imp-file-name').value=f.name.replace(/\.[^.]+$/,'');
